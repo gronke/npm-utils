@@ -20,6 +20,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com); releases are 
 - download: the per-request timeout bounds each hop of a redirect chain, not the chain.
 - download: with the `github` feature, a 401, 403 or 404 from `github.com` or `api.github.com` names the private asset and the token variables instead of the bare status.
 - The ureq floor rises to 3.4.2, the version the chain's agent configuration was verified against.
+- zip 9 replaces zip 7, and the MSRV rises to Rust 1.89, which zip 9.9 requires.
+
+### Security
+
+- zip 9 carries the fixes for RUSTSEC-2026-0367, RUSTSEC-2026-0368, RUSTSEC-2026-0369, RUSTSEC-2026-0429, RUSTSEC-2026-0545, RUSTSEC-2026-0546, RUSTSEC-2026-0547 and RUSTSEC-2026-0548 in zip 7.
+  None of them reached the crate: `extract::zip` walks the entries itself, writes regular files only beneath its containment checks, never applies an archive's permissions, and builds zip without its AES and legacy decoders; a consumer's `cargo audit` flagged the dependency all the same.
 
 ## [0.6.2] - 2026-07-22
 
