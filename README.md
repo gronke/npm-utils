@@ -11,7 +11,7 @@ See [CLI](#cli).
 
 ```toml
 [dependencies]
-npm-utils = "0.7"   # Rust 1.88+
+npm-utils = "0.7"   # Rust 1.89+
 # a GitHub token for private release assets and archives (see Scope):
 npm-utils = { version = "0.7", features = ["github"] }
 ```
