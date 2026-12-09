@@ -30,10 +30,12 @@ cli = ["dep:clap", "dep:indicatif", "github"]
 github = ["dep:percent-encoding"]
 
 [dependencies]
-# 3.4.2 is the version the download chain's agent configuration was verified against:
+# 3.6 is the version the download chain's agent configuration was verified against:
 # `max_redirects(0)` and `http_status_as_error(false)` at agent level, so the cached TLS config
-# is reused across hops. Its MSRV is 1.85, under the crate's 1.89.
-ureq = { version = "3.4.2", features = ["rustls", "platform-verifier"], default-features = false }
+# is reused across hops. Its `rustls` feature brings rustls on aws-lc-rs, the provider rustls
+# defaults to, so a build compiles aws-lc-sys: a C compiler, and cmake on some targets.
+# Its MSRV is 1.85, under the crate's 1.89.
+ureq = { version = "3.6", features = ["rustls", "platform-verifier"], default-features = false }
 # Decodes the tag and file segments of a GitHub browser URL (`github` feature); already in the
 # tree through ureq.
 percent-encoding = { version = "2.3", optional = true }
@@ -46,13 +48,15 @@ zip = { version = "9", default-features = false, features = ["deflate", "time"] 
 # `preserve_order` keeps JSON object keys in insertion order, so the manifest/lockfile writers
 # (`package_json::manifest`, `package_json::lock::render_v3`) emit npm-faithful, stable key order
 # rather than alphabetized — and editing a `package.json` keeps the user's field order intact.
-serde_json = { version = "1", features = ["preserve_order"] }
+# 1.0.157 is the floor: registry documents are parsed into a `Value`, which RUSTSEC-2026-0649
+# and RUSTSEC-2026-0650 concern.
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
 semver = "1"
 # Verify each downloaded tarball's `sha512-<base64>` integrity — the registry's `dist.integrity`
 # (`install::node_modules`) and the hash pinned in a package-lock.json (`install::from_lockfile`).
 # npm-install / npm-ci-faithful. Small, widely-trusted crates, well within the crate MSRV.
-sha2 = "0.10"
-base64 = "0.22"
+sha2 = "0.11"
+base64 = "0.23"
 # Format the SBOM generation timestamp as RFC 3339 (`sbom::now_rfc3339`). `time` is already in the
 # tree (via `zip`); this only adds its `formatting` feature — no new dependency.
 time = { version = "0.3", default-features = false, features = ["std", "formatting"] }
