@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com); releases are 
 - docs: `docs/audit.md` states npm's terms for vulnerability data and where they leave a service built on the crate.
 - download: the `github` feature (on in the CLI, off by default for a library build) — `Credentials` and `set_credentials`, a GitHub token read from `GH_TOKEN`, else `GITHUB_TOKEN`, on the first fetch, sent as `Authorization: Bearer` to `api.github.com` only; `github.com`, `codeload.github.com`, the `githubusercontent.com` hosts and the npm registry never see it, and without the feature no fetch carries an `Authorization` header.
 - download: with the `github` feature, a `github.com` browser URL of a private release asset (`releases/download/<tag>/<file>`) or repository archive (`archive/<ref>.zip`) that answers 404 while a token is set is resolved through the GitHub API, the only form GitHub serves to a token.
+- release: a signed release tag uploads the crate to crates.io through Trusted Publishing once the GitHub release is live.
 
 ### Changed
 

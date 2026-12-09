@@ -120,31 +120,32 @@ jobs:
     if: github.ref_type == 'tag'
     runs-on: ${{ vars.RUNNER_STANDARD || 'ubuntu-latest' }}
     environment: release # add required reviewers here for a human pause
+    permissions:
+      contents: write # the draft flips live
+      id-token: write # the crates.io Trusted Publishing exchange
     env:
       VERSION: ${{ needs.gate.outputs.version }}
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
-      - name: The tag must seal the newest candidate marker
-        run: |
-          set -euo pipefail
-          n=1
-          while gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/v${VERSION}-rc$((n + 1))" >/dev/null 2>&1; do
-            n=$((n + 1))
-          done
-          marker_commit="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/v${VERSION}-rc${n}" --jq '.object.sha')"
-          marker_commit="$(gh api "repos/${GITHUB_REPOSITORY}/git/tags/${marker_commit}" --jq '.object.sha' 2>/dev/null || printf '%s' "$marker_commit")"
-          # The seal is the content, not the commit: a rebase-merged merge-back
-          # rewrites the SHA but carries the identical tree, and that tip is a
-          # valid tag target. Trees resolve through the API — no history needed.
-          tag_tree="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}" --jq '.commit.tree.sha')"
-          marker_tree="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${marker_commit}" --jq '.commit.tree.sha')"
-          if [ "$tag_tree" != "$marker_tree" ]; then
-            echo "::error::v${VERSION} (${GITHUB_SHA}, tree ${tag_tree}) does not carry the content the last build sealed (v${VERSION}-rc${n} at ${marker_commit}, tree ${marker_tree})"
-            exit 1
-          fi
 
-      # Publication is the irreversible step: the draft flips live, the tag name is
-      # consumed. cargo publish to crates.io stays a manual, deliberate step after.
-      - name: Publish
-        run: gh release edit "v${VERSION}" --draft=false
+      # Publication is the irreversible step: the tag is sealed against the newest
+      # candidate marker by tree, the draft flips live, and the tag name is consumed.
+      - uses: gronke/ci/.github/actions/publish-draft-release@v3.0.0
+        with:
+          version: ${{ env.VERSION }}
+
+      # The crate follows the release it was tagged for. Trusted Publishing: a
+      # short-lived token from this job's OIDC identity, so no registry secret is
+      # stored; crates.io trusts gronke/npm-utils, this workflow and the release
+      # environment, and the signed tag the gate verified is the approval.
+      - uses: gronke/ci/.github/actions/rust/install-toolchain@v3.0.0
+        with:
+          toolchain: stable
+      - id: cratesio-auth
+        uses: rust-lang/crates-io-auth-action@v1
+      - uses: gronke/ci/.github/actions/rust/cargo-publish@v3.0.0
+        with:
+          package: npm-utils
+          publish: "true"
+          registry-token: ${{ steps.cratesio-auth.outputs.token }}
+          allow-already-published: "true"
